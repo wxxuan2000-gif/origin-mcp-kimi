@@ -37,7 +37,7 @@ guaranteed
 1. Clone this fork:
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/origin-mcp-kimi.git
+git clone https://github.com/wxxuan2000-gif/origin-mcp-kimi.git
 cd origin-mcp-kimi
 ```
 

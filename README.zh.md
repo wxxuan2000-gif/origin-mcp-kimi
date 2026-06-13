@@ -34,7 +34,7 @@ Model Context Protocol (MCP) 服务器，让 AI 助手在 Windows 上通过 Orig
 1. 克隆本 Fork：
 
 ```bash
-git clone https://github.com/YOUR_GITHUB_USERNAME/origin-mcp-kimi.git
+git clone https://github.com/wxxuan2000-gif/origin-mcp-kimi.git
 cd origin-mcp-kimi
 ```
 
