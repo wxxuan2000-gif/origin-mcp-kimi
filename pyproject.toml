@@ -3,16 +3,17 @@ requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
 
 [project]
-name = "origin-mcp"
+name = "origin-mcp-kimi"
 dynamic = ["version"]
-description = "Local MCP server that lets AI assistants automate Origin/OriginPro for data import, worksheet editing, plotting, analysis, and export on Windows."
+description = "Kimi Code CLI optimized MCP server that lets AI assistants automate Origin/OriginPro for data import, worksheet editing, plotting, analysis, and export on Windows."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }
 authors = [
-  { name = "Ge-Shun", email = "Ge-Shun@users.noreply.github.com" }
+  { name = "Ge-Shun", email = "Ge-Shun@users.noreply.github.com" },
+  { name = "origin-mcp-kimi contributors" }
 ]
-keywords = ["mcp", "origin", "originpro", "plotting", "automation"]
+keywords = ["mcp", "origin", "originpro", "plotting", "automation", "kimi", "kimi-cli"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Environment :: Win32 (MS Windows)",
@@ -33,9 +34,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/Ge-Shun/origin-mcp"
-Repository = "https://github.com/Ge-Shun/origin-mcp"
-Issues = "https://github.com/Ge-Shun/origin-mcp/issues"
+Homepage = "https://github.com/YOUR_GITHUB_USERNAME/origin-mcp-kimi"
+Repository = "https://github.com/YOUR_GITHUB_USERNAME/origin-mcp-kimi"
+Issues = "https://github.com/YOUR_GITHUB_USERNAME/origin-mcp-kimi/issues"
 
 [project.optional-dependencies]
 origin = [
@@ -51,6 +52,7 @@ dev = [
 
 [project.scripts]
 origin-mcp = "origin_mcp.server:main"
+origin-mcp-kimi = "origin_mcp.server:main"
 
 [tool.hatch.version]
 # Single source of truth: the version lives in src/origin_mcp/__init__.py

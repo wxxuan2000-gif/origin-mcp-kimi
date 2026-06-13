@@ -27,7 +27,7 @@ STOP_APP_NAME = "Origin MCP Bridge Stop"
 APP_NAMES = (START_APP_NAME, STOP_APP_NAME)
 APP_NAME = START_APP_NAME
 LEGACY_APP_NAME = "Origin MCP Bridge"
-APP_VERSION = "0.1.2"
+APP_VERSION = "0.2.0"
 BUILD_ROOT = ROOT / "build" / "origin-app"
 APP_DIR = BUILD_ROOT / START_APP_NAME
 START_APP_DIR = BUILD_ROOT / START_APP_NAME
@@ -86,6 +86,8 @@ from __future__ import annotations
 
 import ctypes
 import importlib.util
+import os
+import site
 import sys
 import threading
 from pathlib import Path
@@ -102,6 +104,84 @@ def _message(text: str) -> None:
     threading.Thread(target=_show, name="origin-mcp-app-notify", daemon=True).start()
 
 
+def _candidate_origin_roots() -> list[Path]:
+    candidates: list[Path] = []
+    env_origin = os.environ.get("ORIGIN_INSTALL_DIR")
+    if env_origin:
+        candidates.append(Path(env_origin))
+    env_exe = os.environ.get("ORIGIN_EXE")
+    if env_exe:
+        exe = Path(env_exe)
+        if exe.is_file():
+            root = exe.resolve().parent
+            if root.name == "64Bit":
+                root = root.parent
+            candidates.append(root)
+    candidates.extend(
+        [
+            Path("C:/Origin"),
+            Path("C:/Program Files/OriginLab"),
+            Path("C:/Program Files (x86)/OriginLab"),
+            Path("C:/OriginLab"),
+            Path("D:/Origin"),
+            Path("D:/Program Files/OriginLab"),
+            Path("D:/Program Files (x86)/OriginLab"),
+            Path("D:/OriginLab"),
+        ]
+    )
+    return candidates
+
+
+def _origin_site_packages() -> Path | None:
+    env_sp = os.environ.get("ORIGIN_MCP_SITE_PACKAGES")
+    if env_sp:
+        path = Path(env_sp)
+        if path.is_dir():
+            return path
+
+    for root in _candidate_origin_roots():
+        if not root.exists():
+            continue
+        for name in ("Origin64.exe", "Origin.exe"):
+            direct = root / name
+            if direct.is_file():
+                exe = direct
+                break
+            nested = root / "64Bit" / name
+            if nested.is_file():
+                exe = nested
+                break
+        else:
+            try:
+                found = next(root.rglob("Origin64.exe"), None) or next(
+                    root.rglob("Origin.exe"), None
+                )
+                exe = found
+            except Exception:
+                exe = None
+        if exe is None:
+            continue
+        root = exe.resolve().parent
+        if root.name == "64Bit":
+            root = root.parent
+        for cand in (root / "Lib" / "site-packages", root / "64Bit" / "Lib" / "site-packages"):
+            if cand.is_dir():
+                return cand
+    return None
+
+
+def _ensure_origin_site_on_path() -> None:
+    try:
+        import numpy  # noqa: F401
+        import pandas  # noqa: F401
+        return
+    except Exception:
+        pass
+    sp = _origin_site_packages()
+    if sp and str(sp) not in sys.path:
+        site.addsitedir(str(sp))
+
+
 def _load_addon():
     module = sys.modules.get("origin_mcp_addon")
     if module is not None:
@@ -115,6 +195,7 @@ def _load_addon():
     return module
 
 
+_ensure_origin_site_on_path()
 addon = _load_addon()
 src = APP_DIR / "src"
 if str(src) not in sys.path:
@@ -232,13 +313,14 @@ def _write_package_ini(path: Path, app_name: str, description: str) -> None:
         "Name": app_name,
         "Description": description,
         "Version": APP_VERSION,
-        "Author": "origin-mcp contributors",
-        "Keywords": "mcp, ai, bridge, python, automation",
+        "Author": "origin-mcp-kimi contributors",
+        "Keywords": "mcp, ai, bridge, python, automation, kimi",
         "Category": "Import and Export",
         "License": "MIT",
         "Copyrightyear": "2026",
     }
     config["Log"] = {
+        "v0.2.0": "Adaptive Origin site-packages detection for Kimi Code CLI.",
         "v0.1.2": "Split bridge startup and shutdown into two App buttons.",
         "v0.1.1": "Single-button bridge toggle with corrected OPX install root.",
         "v0.1.0": "Initial origin-mcp bridge launcher app.",
@@ -353,12 +435,12 @@ def build_app(force: bool = False) -> Path:
     _write_package_ini(
         START_APP_DIR / "package.ini",
         START_APP_NAME,
-        "Start the origin-mcp Origin GUI bridge.",
+        "Start the origin-mcp-kimi Origin GUI bridge.",
     )
     _write_package_ini(
         STOP_APP_DIR / "package.ini",
         STOP_APP_NAME,
-        "Stop the origin-mcp Origin GUI bridge.",
+        "Stop the origin-mcp-kimi Origin GUI bridge.",
     )
     (START_APP_DIR / "launch.ogs").write_text(
         START_LAUNCH_OGS,

@@ -53,8 +53,8 @@ def test_build_origin_app_sources() -> None:
     config.read(app_dir / "package.ini", encoding="utf-8")
 
     assert config["Package"]["Name"] == builder.START_APP_NAME
-    assert config["Package"]["Version"] == "0.1.2"
-    assert config["Package"]["Description"] == "Start the origin-mcp Origin GUI bridge."
+    assert config["Package"]["Version"] == "0.2.0"
+    assert config["Package"]["Description"] == "Start the origin-mcp-kimi Origin GUI bridge."
     assert config["App"]["LaunchScript"] == "launch.ogs"
     assert config["AppEnable"]["Always"] == "1"
 
@@ -70,7 +70,7 @@ def test_build_origin_app_sources() -> None:
     stop_config.optionxform = str
     stop_config.read(stop_app_dir / "package.ini", encoding="utf-8")
     assert stop_config["Package"]["Name"] == builder.STOP_APP_NAME
-    assert stop_config["Package"]["Description"] == "Stop the origin-mcp Origin GUI bridge."
+    assert stop_config["Package"]["Description"] == "Stop the origin-mcp-kimi Origin GUI bridge."
 
     stop_launch = (stop_app_dir / "launch.ogs").read_text(encoding="utf-8")
     assert "stop_bridge.vbs" in stop_launch

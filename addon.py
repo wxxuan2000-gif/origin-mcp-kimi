@@ -197,6 +197,106 @@ def _ensure_origin_mcp_importable(src_dir: str | os.PathLike[str] | None = None)
     )
 
 
+def _candidate_origin_roots() -> list[Path]:
+    """Return common Origin installation roots, with environment overrides first."""
+    candidates: list[Path] = []
+    env_origin = os.environ.get("ORIGIN_INSTALL_DIR")
+    if env_origin:
+        candidates.append(Path(env_origin))
+    env_exe = os.environ.get("ORIGIN_EXE")
+    if env_exe:
+        exe = Path(env_exe)
+        if exe.is_file():
+            root = exe.resolve().parent
+            if root.name == "64Bit":
+                root = root.parent
+            candidates.append(root)
+    candidates.extend(
+        [
+            Path("C:/Origin"),
+            Path("C:/Program Files/OriginLab"),
+            Path("C:/Program Files (x86)/OriginLab"),
+            Path("C:/OriginLab"),
+            Path("D:/Origin"),
+            Path("D:/Program Files/OriginLab"),
+            Path("D:/Program Files (x86)/OriginLab"),
+            Path("D:/OriginLab"),
+        ]
+    )
+    return candidates
+
+
+def _find_origin_exe() -> Path | None:
+    """Locate ``Origin64.exe`` or ``Origin.exe`` under common install roots."""
+    for root in _candidate_origin_roots():
+        if not root.exists():
+            continue
+        for name in ("Origin64.exe", "Origin.exe"):
+            direct = root / name
+            if direct.is_file():
+                return direct
+            nested = root / "64Bit" / name
+            if nested.is_file():
+                return nested
+            try:
+                for found in root.rglob(name):
+                    if found.is_file():
+                        return found
+            except Exception:
+                pass
+    return None
+
+
+def _origin_site_packages() -> Path | None:
+    """Find Origin's embedded Python ``site-packages`` directory.
+
+    This is where ``pip`` inside Origin's embedded Python installs packages such
+    as ``pandas`` and ``numpy``. The directory is not always on ``sys.path`` in
+    the Origin Python Console, so we detect it and add it ourselves.
+    """
+    env_sp = os.environ.get("ORIGIN_MCP_SITE_PACKAGES")
+    if env_sp:
+        path = Path(env_sp)
+        if path.is_dir():
+            return path
+
+    exe = _find_origin_exe()
+    if exe:
+        root = exe.resolve().parent
+        if root.name == "64Bit":
+            root = root.parent
+        for cand in (root / "Lib" / "site-packages", root / "64Bit" / "Lib" / "site-packages"):
+            if cand.is_dir():
+                return cand
+
+    for root in _candidate_origin_roots():
+        if not root.exists():
+            continue
+        for cand in (root / "Lib" / "site-packages", root / "64Bit" / "Lib" / "site-packages"):
+            if cand.is_dir():
+                return cand
+    return None
+
+
+def _ensure_origin_site_on_path() -> None:
+    """Add Origin's site-packages to ``sys.path`` if pandas/numpy are missing.
+
+    This resolves the common problem where ``pip install pandas`` succeeds in
+    Origin's embedded Python but ``import pandas`` still fails because the
+    install target (``<Origin>/Lib/site-packages``) is not on ``sys.path``.
+    """
+    try:
+        import numpy  # noqa: F401
+        import pandas  # noqa: F401
+        return
+    except Exception:
+        pass
+
+    sp = _origin_site_packages()
+    if sp and str(sp) not in sys.path:
+        site.addsitedir(str(sp))
+
+
 def _ensure_user_site_on_path() -> None:
     try:
         user_site = site.getusersitepackages()
@@ -204,6 +304,7 @@ def _ensure_user_site_on_path() -> None:
         return
     if user_site and user_site not in sys.path:
         site.addsitedir(user_site)
+    _ensure_origin_site_on_path()
 
 
 def _missing_runtime_packages() -> list[str]:
